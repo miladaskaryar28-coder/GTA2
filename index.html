@@ -1,0 +1,230 @@
+آقا جان، عالیه! دقیقاً توی همون صفحه‌ای هستی که باید باشیم.
+
+حالا این ۳ کار رو انجام بده:
+
+۱. اسم فایل: روی باکسی که نوشته Name your file... کلیک کن و دقیقاً این رو تایپ کن:
+👉 index.html
+
+۲. کد بازی: روی اون باکس بزرگ پایین (که نوشته Enter file contents here) کلیک کن. حالا کد کامل بازی رو (که توی پیام بعدی برات می‌فرستم) کپی کن و اونجا پیست کن.
+
+۳. ذخیره: روی دکمه سبز Commit changes... کلیک کن.
+
+---
+
+کد کامل بازی GTA2 (این رو کپی کن):
+
+```html
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>GTA2 - بازی ماشین سواری</title>
+  <style>
+    body {
+      margin: 0; padding: 0; background: #222; overflow: hidden;
+      display: flex; justify-content: center; align-items: center;
+      height: 100vh; font-family: sans-serif;
+    }
+    #game-container {
+      position: relative; width: 100%; max-width: 400px; height: 100vh;
+      background: #555; overflow: hidden; box-shadow: 0 0 20px rgba(0,0,0,0.8);
+    }
+    .car {
+      position: absolute; width: 40px; height: 80px; border-radius: 8px;
+      background-size: cover; background-position: center;
+    }
+    #player-car {
+      bottom: 20px; left: 50%; transform: translateX(-50%);
+      background-color: #007aff; z-index: 10;
+      border: 2px solid #fff; box-shadow: 0 0 10px #00c6ff;
+    }
+    .enemy {
+      background-color: #ff3b30; border: 2px solid #fff;
+    }
+    #ui-layer {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      background: rgba(0,0,0,0.6); color: #fff; z-index: 20;
+    }
+    #ui-layer h1 { font-size: 28px; margin-bottom: 10px; }
+    #ui-layer p { font-size: 18px; margin-bottom: 20px; }
+    #ui-layer button {
+      padding: 15px 30px; font-size: 20px; font-weight: bold;
+      background: #34c759; color: white; border: none; border-radius: 50px; cursor: pointer;
+    }
+    #score-board {
+      position: absolute; top: 20px; left: 20px; color: #fff;
+      font-size: 24px; font-weight: bold; z-index: 15;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <div id="game-container">
+    <div id="score-board">امتیاز: 0</div>
+    <div id="player-car" class="car"></div>
+
+    <div id="ui-layer">
+      <h1>GTA2 🏎️</h1>
+      <p>برای شروع دکمه زیر را بزنید</p>
+      <button onclick="startGame()">شروع بازی</button>
+    </div>
+  </div>
+
+  <script>
+    const player = document.getElementById('player-car');
+    const container = document.getElementById('game-container');
+    const scoreBoard = document.getElementById('score-board');
+    const uiLayer = document.getElementById('ui-layer');
+
+    let isPlaying = false;
+    let score = 0;
+    let playerX = 50;
+    let cars = [];
+    let gameSpeed = 3;
+    let spawnRate = 1500; 
+    let gameInterval, spawnInterval;
+    let touchStartX = 0;
+
+    document.addEventListener('keydown', (e) => {
+      if (!isPlaying) return;
+      if (e.key === 'ArrowLeft' && playerX > 10) playerX -= 10;
+      if (e.key === 'ArrowRight' && playerX < 90) playerX += 10;
+      updatePlayerPosition();
+    });
+
+    container.addEventListener('touchstart', (e) => {
+      touchStartX = e.touches[0].clientX;
+    });
+    container.addEventListener('touchmove', (e) => {
+      if (!isPlaying) return;
+      const touchCurrentX = e.touches[0].clientX;
+      const diff = touchCurrentX - touchStartX;
+      
+      if (diff > 10 && playerX < 90) { playerX += 2; touchStartX = touchCurrentX; }
+      if (diff < -10 && playerX > 10) { playerX -= 2; touchStartX = touchCurrentX; }
+      
+      updatePlayerPosition();
+    });
+
+    container.addEventListener('mousemove', (e) => {
+      if (!isPlaying) return;
+      const rect = container.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      let percent = (x / rect.width) * 100;
+      if (percent < 10) percent = 10;
+      if (percent > 90) percent = 90;
+      playerX = percent;
+      updatePlayerPosition();
+    });
+
+    function updatePlayerPosition() {
+      player.style.left = playerX + '%';
+      player.style.transform = 'translateX(-50%)';
+    }
+
+    function startGame() {
+      isPlaying = true;
+      score = 0;
+      playerX = 50;
+      gameSpeed = 3;
+      cars.forEach(c => c.el.remove());
+      cars = [];
+      scoreBoard.textContent = 'امتیاز: 0';
+      updatePlayerPosition();
+      
+      uiLayer.classList.add('hidden');
+
+      gameInterval = setInterval(updateGame, 20);
+      spawnInterval = setInterval(spawnCar, spawnRate);
+    }
+
+    function spawnCar() {
+      if (!isPlaying) return;
+
+      const carEl = document.createElement('div');
+      carEl.classList.add('car', 'enemy');
+      
+      const startX = Math.random() * 80 + 10;
+      
+      carEl.style.left = startX + '%';
+      carEl.style.top = '-100px';
+      carEl.style.transform = 'translateX(-50%)';
+
+      container.appendChild(carEl);
+      
+      cars.push({
+        el: carEl,
+        x: startX,
+        y: -100,
+        width: 40,
+        height: 80
+      });
+
+      if (score > 0 && score % 5 === 0) {
+        gameSpeed += 0.2;
+      }
+    }
+
+    function updateGame() {
+      if (!isPlaying) return;
+
+      score += 0.1;
+      scoreBoard.textContent = 'امتیاز: ' + Math.floor(score);
+
+      const playerRect = player.getBoundingClientRect();
+      const containerRect = container.getBoundingClientRect();
+
+      for (let i = cars.length - 1; i >= 0; i--) {
+        const car = cars[i];
+        car.y += gameSpeed;
+        car.el.style.top = car.y + 'px';
+
+        const carRect = car.el.getBoundingClientRect();
+        
+        const enemyLeft = car.el.offsetLeft;
+        const enemyTop = car.el.offsetTop;
+
+        if (
+          Math.abs(playerX - car.x) < 8 && 
+          car.y > container.offsetHeight - 120 &&
+          car.y < container.offsetHeight - 10
+        ) {
+          gameOver();
+          return;
+        }
+
+        if (car.y > container.offsetHeight) {
+          car.el.remove();
+          cars.splice(i, 1);
+          score += 2; 
+        }
+      }
+    }
+
+    function gameOver() {
+      isPlaying = false;
+      clearInterval(gameInterval);
+      clearInterval(spawnInterval);
+      
+      uiLayer.classList.remove('hidden');
+      uiLayer.innerHTML = `
+        <h1 style="color: #ff3b30;">تصادف کردی! 💥</h1>
+        <p>امتیاز شما: <strong>${Math.floor(score)}</strong></p>
+        <button onclick="startGame()">دوباره تلاش کن</button>
+      `;
+    }
+  </script>
+</body>
+</html>
+```
+
+بعد از اینکه کد رو پیست کردی و Commit زدی، برو توی تب Settings > Pages و مثل قبل گزینه main رو انتخاب کن و Save بزن.
+
+بعد از ۲ دقیقه، بازی روی این لینک آنلاین می‌شه:
+👉 https://miladaskaryar28-coder.github.io/GTA2/
+
+برو جلو و تست کن! 🚀
